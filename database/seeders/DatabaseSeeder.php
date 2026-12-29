@@ -27,6 +27,9 @@ class DatabaseSeeder extends Seeder
             Role::firstOrCreate(['name' => $role]);
         }
 
-        $this->call(MonumentSeeder::class);
+        // Demo dataset: categories, monuments, events, demo users and
+        // orders. Idempotent; see DEMO.md. MonumentSeeder is kept for
+        // reference but no longer used.
+        $this->call(DemoSeeder::class);
     }
 }
