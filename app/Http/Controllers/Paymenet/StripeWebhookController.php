@@ -17,7 +17,11 @@ class StripeWebhookController extends Controller
         $sigHeader = $request->header('Stripe-Signature');
         $secret = config('services.stripe.webhook_secret');
 
-        $event = Webhook::constructEvent($payload, $sigHeader, $secret);
+        try {
+            $event = Webhook::constructEvent($payload, $sigHeader, $secret);
+        } catch (\UnexpectedValueException|\Stripe\Exception\SignatureVerificationException $e) {
+            return response()->json(['error' => 'Invalid webhook signature'], 400);
+        }
 
         if ($event->type === 'checkout.session.completed') {
             $session = $event->data->object;
@@ -26,14 +30,13 @@ class StripeWebhookController extends Controller
 
             $order = Order::find($orderId);
 
-            if ($order) {
+            if ($order && $order->status !== 'paid') {
                 $order->update([
                     'status' => 'paid',
                 ]);
 
-                foreach ($order->items as $item) {
-                    $ticket = Ticket::find($item->ticket_id);
-                    $ticket->decrement('quantity', $item->quantity);
+                foreach ($order->orderItem as $item) {
+                    Ticket::find($item->ticket_id)?->decrement('quantity', $item->quantity);
                 }
             }
         }

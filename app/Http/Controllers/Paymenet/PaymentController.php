@@ -19,7 +19,7 @@ class PaymentController extends Controller
     {
         Stripe::setApiKey(config('services.stripe.secret'));
 
-        $ticketsInput = $request->tickets;
+        $ticketsInput = $request->validate(['tickets' => 'required|array'])['tickets'];
 
         $lineItems = [];
         $orderItemsData = [];
@@ -46,7 +46,7 @@ class PaymentController extends Controller
                     'product_data' => [
                         'name' => $ticket->name,
                     ],
-                    'unit_amount' => $price * 100,
+                    'unit_amount' => (int) round($price * 100),
                 ],
                 'quantity' => $quantity,
             ];
@@ -120,8 +120,8 @@ class PaymentController extends Controller
         $orderItems = [];
 
         if ($orderId) {
-            $order = Order::with('orderItem.ticket')->find($orderId); 
-            if ($order) {
+            $order = Order::with('orderItem.ticket')->find($orderId);
+            if ($order && $order->user_id === auth()->id() && ($session->payment_status ?? null) === 'paid') {
                 $order->update(['status' => 'paid']);
                 $orderItems = $order->orderItem;
             }
@@ -133,7 +133,7 @@ class PaymentController extends Controller
 
     public function cancel()
     {
-        return view('cancel');
+        return view('payment.cancel');
     }
 
 }

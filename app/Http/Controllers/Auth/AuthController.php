@@ -32,23 +32,23 @@ class AuthController extends Controller
         ]);
 
         $roleName = $request->has('organizer') ? 'organizer' : 'client';
-        $roleId = Role::where('name', $roleName)->first();
+        $role = Role::firstOrCreate(['name' => $roleName]);
 
         $user = User::create([
             'firstname' => $validated['firstname'],
             'lastname' => $validated['lastname'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role_id' => $roleId->id,
+            'role_id' => $role->id,
         ]);
 
         Auth::login($user, true);
 
-        if ($user->role->name === 'organizer') {
+        if ($user->role?->name === 'organizer') {
             return redirect()->route('organizer.dashboard');
         }
 
-        return redirect()->to(session('url.intended', '/default'));
+        return redirect()->to(session('url.intended', '/'));
     }
 
     public function showLogin()
@@ -75,15 +75,15 @@ class AuthController extends Controller
             $user = Auth::user();
             $user->load('role', 'image');
 
-            if ($user->role->name === 'admin') {
+            if ($user->role?->name === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
 
-            if ($user->role->name === 'organizer') {
+            if ($user->role?->name === 'organizer') {
                 return redirect()->route('organizer.dashboard');
             }
 
-            return redirect()->to(session('url.intended', '/default'));
+            return redirect()->to(session('url.intended', '/'));
         }
         return back()->withErrors([
             'email' => 'Invalid credentials',

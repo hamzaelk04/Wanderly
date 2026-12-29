@@ -41,6 +41,9 @@ class OrderController extends Controller
     }
     public function download(Order $order)
     {
+        abort_unless($order->user_id === auth()->id(), 403);
+
+        $order->load('orderItem.ticket');
         $pdf = \PDF::loadView('tickets.pdf', ['order' => $order]);
         return $pdf->download('tickets-' . $order->id . '.pdf');
     }

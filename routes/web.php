@@ -24,7 +24,8 @@ Route::get('/monument', [MonumentController::class, 'index']);
 Route::get('/monuments/{event}/detail', [MonumentController::class, 'show'])->name('monument.detail');
 
 
-Route::get('/tickets/{order}/download', [OrderController::class, 'download'])->name('tickets.download');
+// Stripe calls this server-to-server (no user session); signature is verified in the controller.
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook']);
 
 
 Route::middleware('guest')->group(function () {
@@ -93,12 +94,12 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:client')->group(function () {
         Route::get('/order/history', [OrderController::class, 'index'])->name('order.history');
+        Route::get('/tickets/{order}/download', [OrderController::class, 'download'])->name('tickets.download');
 
         Route::get('/profile/{user}', [ProfileController::class, 'show'])->name('profile.show');
         Route::put('/profile/{user}', [ProfileController::class, 'update'])->name('profile.update');
 
         Route::post('/checkout', [PaymentController::class, 'checkout'])->name('checkout');
-        Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook']);
         
         Route::get('/success', [PaymentController::class, 'success'])->name('payment.success');
         Route::get('/cancel', [PaymentController::class, 'cancel'])->name('payment.cancel');
